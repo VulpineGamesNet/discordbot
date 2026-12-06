@@ -26,6 +26,13 @@ alert_user_id = 123456789012345678
 # url     = "https://panel.example.com"
 # api_key = "${PTERODACTYL_API_KEY}"
 
+# Optional. Tunes the modpack release watch, which runs only when a server
+# below has curseforge_project_id. These are the defaults; leave the table out
+# to keep them. New releases are DMed to alert_user_id.
+# [modpack_watch]
+# interval   = 21600                           # seconds between checks, min 600
+# state_file = "/app/state/modpack_watch.json"   # mounted by docker-compose
+
 # Applied to every [[servers]] block. Any key here may be overridden per server.
 [defaults]
 stats_check_interval = 5     # RCON getstats poll, seconds
@@ -69,6 +76,11 @@ pause_flag    = "/app/flags/atm10/shutdown.json"
 # Optional. Pterodactyl server id (short id or uuid) for /restart. Defaults to
 # rcon_host, which under Pterodactyl already is the server uuid.
 # pterodactyl_id = "284c8202-2eb5-4ba2-b7b9-519145422945"
+# Optional. The CurseForge modpack this server runs: the owner is DMed when it
+# gets a new release (betas and alphas are ignored). The id is "Project ID" on
+# the pack page; the slug is the last part of its URL, used only for the link.
+curseforge_project_id = 925200
+curseforge_slug       = "all-the-mods-10"
 # webhook_url = "${ATM10_WEBHOOK_URL}"      # only if the bot lacks MANAGE_WEBHOOKS
 # icon_url    = "https://example.com/atm10.png"   # overrides [defaults].icon_url
 
@@ -97,6 +109,8 @@ log_path      = "/app/serverlogs/dc/latest.log"
 # detection on a wedged server does not eat the grace period.
 offline_threshold = 4
 status_cooldown   = 10
+curseforge_project_id = 490660
+curseforge_slug       = "deceasedcraft"
 
 # A pack with no KubeJS (RLCraft, Minecraft 1.12.2 Forge): nothing is installed
 # in the pack. Chat, joins and leaves are read from the server log, stats come
@@ -111,3 +125,5 @@ rcon_port     = 25575
 rcon_password = "${RLCRAFT_RCON_PASSWORD}"
 bridge        = "vanilla"
 log_path      = "/app/serverlogs/rlcraft/latest.log"
+curseforge_project_id = 285109
+curseforge_slug       = "rlcraft"

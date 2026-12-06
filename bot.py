@@ -33,6 +33,7 @@ from PIL import Image
 from config import BotConfig, ServerConfig, load_config
 from database import DatabaseManager
 from models import DiscordEvent
+from modpack_watch import ModpackWatch
 from restart import RestartCommands
 
 logging.basicConfig(
@@ -1573,6 +1574,9 @@ class DiscordMCBot(commands.Bot):
             await self.add_cog(RestartCommands(self))
         else:
             logger.info("[pterodactyl] not configured - /restart disabled")
+        # Modpack release DMs; only when a server names its CurseForge project.
+        if self.config.modpack_watch:
+            await self.add_cog(ModpackWatch(self))
 
         # Sync slash commands
         try:

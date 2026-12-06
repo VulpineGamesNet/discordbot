@@ -105,6 +105,16 @@ class Settings:
 
 
 @dataclass
+class CurseForgeConfig:
+    """The CurseForge modpack a server runs, watched for new releases."""
+
+    project_id: int
+    # URL slug, only used to link the new file
+    # (curseforge.com/minecraft/modpacks/<slug>/files/<id>). Optional.
+    slug: str = ""
+
+
+@dataclass
 class ServerConfig:
     """Everything the bot needs to bridge one Minecraft server."""
 
@@ -112,6 +122,19 @@ class ServerConfig:
     minecraft: MinecraftConfig
     database: DatabaseConfig
     settings: Settings = field(default_factory=Settings)
+    # Optional. With it, a new release of the pack is DMed to the owner.
+    curseforge: Optional[CurseForgeConfig] = None
+
+
+@dataclass
+class ModpackWatchConfig:
+    """How often CurseForge is asked, and where the last seen file is kept."""
+
+    interval: int = 21600  # seconds between checks (6 h)
+    # JSON file remembering the newest release already reported, per project.
+    # It must survive a container recreate or an update released while the bot
+    # was down is taken as the baseline and never reported - mount it.
+    state_file: str = "/app/state/modpack_watch.json"
 
 
 @dataclass
@@ -135,6 +158,9 @@ class BotConfig:
     alert_user_id: Optional[int] = None
     # Optional. Without it the /restart module is not loaded at all.
     pterodactyl: Optional[PterodactylConfig] = None
+    # Set when at least one server has a curseforge_project_id; None otherwise,
+    # and then the modpack watcher is not loaded.
+    modpack_watch: Optional[ModpackWatchConfig] = None
 
 
 # Keys of Settings, used to split per-server tunables from connection details.
@@ -210,7 +236,24 @@ def _server(raw: dict, defaults: dict) -> ServerConfig:
             url=raw.get("database_url", "") if vanilla else _require(raw, "database_url", name)
         ),
         settings=settings,
+        curseforge=_curseforge(raw, name),
     )
+
+
+def _curseforge(raw: dict, name: str) -> Optional[CurseForgeConfig]:
+    """curseforge_project_id / curseforge_slug from a [[servers]] table."""
+    project_id = raw.get("curseforge_project_id")
+    if project_id in (None, ""):
+        if raw.get("curseforge_slug"):
+            raise ValueError(f"server '{name}': curseforge_slug needs curseforge_project_id")
+        return None
+    try:
+        project_id = int(project_id)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"server '{name}': curseforge_project_id must be a number, not {project_id!r}"
+        ) from None
+    return CurseForgeConfig(project_id=project_id, slug=raw.get("curseforge_slug", ""))
 
 
 def load_config(path: str = "config.toml", env_file: Optional[str] = ".env") -> BotConfig:
@@ -281,10 +324,19 @@ def load_config(path: str = "config.toml", env_file: Optional[str] = ".env") -> 
             raise ValueError("[pterodactyl] needs both 'url' and 'api_key'")
         pterodactyl = PterodactylConfig(url=url.rstrip("/"), api_key=api_key)
 
+    # An unknown key here raises TypeError naming it, like [defaults].
+    watch_raw = raw.get("modpack_watch", {})
+    modpack_watch = None
+    if any(s.curseforge for s in servers):
+        modpack_watch = ModpackWatchConfig(**watch_raw)
+        if modpack_watch.interval < 600:
+            raise ValueError("[modpack_watch].interval must be at least 600 seconds")
+
     return BotConfig(
         token=token,
         servers=servers,
         guild_id=int(discord["guild_id"]) if discord.get("guild_id") else None,
         alert_user_id=int(discord["alert_user_id"]) if discord.get("alert_user_id") else None,
         pterodactyl=pterodactyl,
+        modpack_watch=modpack_watch,
     )

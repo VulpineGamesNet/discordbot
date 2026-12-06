@@ -41,6 +41,13 @@ services:
       # RLCraft polls two vanilla commands every check, so it gets the same
       # protection. Nothing in the pack reads it - only this bot.
       - /var/lib/pterodactyl/volumes/0f1efd20-2d5f-4180-a95c-1d41cadac0c4/votifier_flags:/app/flags/rlcraft:rw
+      # Modpack watch state: the newest CurseForge release already DMed, per
+      # pack. Outside the image so a rebuild does not forget it - a forgotten
+      # state takes whatever is newest as the baseline, and an update released
+      # while the bot was down would never be reported. Create it owned by the
+      # uid above (mkdir state && sudo chown 997:988 state) before the first
+      # up, or docker makes it root-owned and every save fails (logged).
+      - ./state:/app/state:rw
     networks:
       pterodactyl_nw:
         # Fixed address so the Pterodactyl client API key used by /restart can

@@ -136,6 +136,41 @@ The bot can only DM someone who shares a server with it. If the DM fails
 retried, because neither cause is fixable at runtime. With no `alert_user_id`
 set, the alert is written to the log instead.
 
+## Modpack release DMs
+
+Give a `[[servers]]` block the pack it runs and the owner (`alert_user_id`) is
+DMed when that pack gets a new **release** on CurseForge (betas and alphas are
+ignored):
+
+```toml
+curseforge_project_id = 925200            # "Project ID" on the pack page
+curseforge_slug       = "all-the-mods-10" # last part of its URL, for the link
+```
+
+Every `[modpack_watch].interval` seconds (default 21600, 6 h) the bot lists the
+project's newest files and compares the newest release with the last one it
+reported, kept in `[modpack_watch].state_file` (`/app/state/modpack_watch.json`,
+the `./state` mount in `docker-compose.yml`):
+
+- **First check of a pack**: the newest release becomes the baseline, and one
+  "Now watching ... latest release is X" DM confirms the setup works.
+- **A newer release**: one DM with an embed: version, link to the file, release
+  date, whether a server pack is attached yet, and the changelog. If several
+  came out since the last check, one DM about the newest names the rest.
+- **The state moves on only once the DM is sent**, so with closed DMs the same
+  notice is retried at the next check instead of being lost.
+
+It reads the CurseForge *website* API (`www.curseforge.com/api/v1/mods/...`),
+which needs no API key but is not a published API. A pack whose check fails
+4 times in a row (a day at the default interval) is DMed once, with an
+all-clear when it works again, so a change on their side cannot quietly end the
+notices.
+
+Create `./state` owned by the container uid before the first `docker compose
+up` (`mkdir state && sudo chown 997:988 state`). Otherwise docker creates it
+root-owned and every save fails: logged, not fatal, but a bot restart would
+then re-baseline and could miss an update released in between.
+
 ## Restarting a server
 
 `/restart` in a bridged channel restarts that channel's server after a countdown
