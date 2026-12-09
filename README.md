@@ -171,6 +171,26 @@ up` (`mkdir state && sudo chown 997:988 state`). Otherwise docker creates it
 root-owned and every save fails: logged, not fatal, but a bot restart would
 then re-baseline and could miss an update released in between.
 
+## In-game announcements
+
+Optional `[announcements]` table (see `config.example.toml`): one rotation of
+clickable `tellraw` messages for every server, the same mechanism whatever the
+pack, replacing per-pack KubeJS announcer scripts.
+
+- Each server shows the `[[announcements.messages]]` meant for it (`servers`,
+  absent = all), in config order, one per `interval_minutes` (default 60).
+- Slots are counted from the Unix epoch: 60 fires every UTC hour at :00, 120 on
+  even hours. A bot restart neither shifts the schedule nor restarts the
+  rotation, and skips the slot it starts in.
+- With `only_when_players_online` (default) an offline or empty server is
+  skipped, judged from the stats poll - no extra RCON.
+- Per server: `announce = false`, `announce_interval_minutes = N`.
+- Parts take `text`, a Minecraft colour name, `bold`/`italic`/`underlined`, and
+  `command = "/x"` or `url = "https://..."` (with an automatic "Click to ..."
+  hover, or `hover = "..."`). 1.12.2 (vanilla bridge) gets the legacy hover form.
+- tellraw never reaches the server log, so every slot is logged per server:
+  `docker logs minecraft-discord-bot 2>&1 | grep Announcement`.
+
 ## Restarting a server
 
 `/restart` in a bridged channel restarts that channel's server after a countdown

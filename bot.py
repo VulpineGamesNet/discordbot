@@ -33,6 +33,7 @@ from PIL import Image
 from config import BotConfig, ServerConfig, load_config
 from database import DatabaseManager
 from models import DiscordEvent
+from announcer import Announcer
 from modpack_watch import ModpackWatch
 from restart import RestartCommands
 
@@ -1577,6 +1578,9 @@ class DiscordMCBot(commands.Bot):
         # Modpack release DMs; only when a server names its CurseForge project.
         if self.config.modpack_watch:
             await self.add_cog(ModpackWatch(self))
+        # Rotating in-game announcements; after the bridges, which it sends through.
+        if self.config.announcements:
+            await self.add_cog(Announcer(self))
 
         # Sync slash commands
         try:

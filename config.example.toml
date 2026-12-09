@@ -127,3 +127,91 @@ bridge        = "vanilla"
 log_path      = "/app/serverlogs/rlcraft/latest.log"
 curseforge_project_id = 285109
 curseforge_slug       = "rlcraft"
+
+# Optional. Rotating in-game announcements, the same mechanism on every server.
+# Leave the table out to disable the module.
+#
+# Each server shows the [[announcements.messages]] meant for it (`servers`,
+# empty or absent = every server), in the order written here, one per interval.
+# Slots are counted from the Unix epoch: 60 minutes fires on every UTC hour at
+# :00, 120 on even UTC hours. Which entry a slot shows follows from the slot
+# number, so a bot restart neither shifts the schedule nor restarts the rotation
+# (and the slot the bot starts in is skipped, as it may already have gone out).
+# Every slot is logged per server: sent, skipped (offline / no players) or not
+# delivered (RCON paused or down) - tellraw never reaches the server log.
+#
+# Per server, in its [[servers]] block:
+#   announce = false                 # keep this server out of the rotation
+#   announce_interval_minutes = 120  # this server only; 1-1440
+#
+# A part is { text = "..." } plus optional color (Minecraft colour names only -
+# 1.12.2 has no hex), bold / italic / underlined, and either command = "/x"
+# (click runs it) or url = "https://..." (click opens it). Both get a
+# "Click to ..." hover unless hover = "..." is given. "\n" breaks the line.
+# Hover text is written the way each version reads it (1.12.2 bridges get the
+# legacy form), and a message over the RCON packet limit is left out and logged.
+[announcements]
+interval_minutes = 60
+only_when_players_online = true
+
+[[announcements.messages]]
+id = "vote"
+parts = [
+  { text = "[Vote] ", color = "gold", bold = true },
+  { text = "Vote daily for ", color = "white" },
+  { text = "free coins", color = "green", bold = true },
+  { text = " - streaks pay up to ", color = "white" },
+  { text = "3x", color = "green", bold = true },
+  { text = "!\n", color = "white" },
+  { text = "/vote", color = "aqua", bold = true, command = "/vote" },
+]
+
+# ATM10 has Wallet but no WalletAuction, so no /wallet ah there.
+[[announcements.messages]]
+id = "economy"
+servers = ["Vulpine ATM10"]
+parts = [
+  { text = "[Economy] ", color = "green", bold = true },
+  { text = "Manage your balance and spend coins at player sign shops with ", color = "white" },
+  { text = "/wallet", color = "aqua", bold = true, command = "/wallet" },
+  { text = ".", color = "white" },
+]
+
+[[announcements.messages]]
+id = "economy-auction"
+servers = ["Vulpine DC", "Vulpine RLCraft"]
+parts = [
+  { text = "[Economy] ", color = "green", bold = true },
+  { text = "Manage your balance and shops with ", color = "white" },
+  { text = "/wallet", color = "aqua", bold = true, command = "/wallet" },
+  { text = ".\nBrowse player auctions with ", color = "white" },
+  { text = "/wallet ah", color = "aqua", bold = true, command = "/wallet ah", hover = "Click to open /wallet ah" },
+  { text = ".", color = "white" },
+]
+
+[[announcements.messages]]
+id = "discord"
+parts = [
+  { text = "[Discord] ", color = "blue", bold = true },
+  { text = "News, updates and support on our Discord.\n", color = "white" },
+  { text = "/discord", color = "aqua", bold = true, command = "/discord" },
+]
+
+[[announcements.messages]]
+id = "rules"
+parts = [
+  { text = "[Rules] ", color = "red", bold = true },
+  { text = "Please read the server rules - breaking them can cost you your stay.\n", color = "white" },
+  { text = "/rules", color = "aqua", bold = true, command = "/rules" },
+]
+
+[[announcements.messages]]
+id = "archive"
+servers = ["Vulpine ATM10"]
+parts = [
+  { text = "[Archive] ", color = "light_purple", bold = true },
+  { text = "Catalogue one of every item in the pack - ", color = "white" },
+  { text = "$$1 each", color = "green", bold = true },
+  { text = ", first to submit it owns it.\n", color = "white" },
+  { text = "/archive help", color = "aqua", bold = true, command = "/archive help" },
+]
